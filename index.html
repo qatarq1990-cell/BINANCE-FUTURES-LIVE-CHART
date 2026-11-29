@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b0e11"><title>Binance Futures Live Chart</title>
+<meta name="theme-color" content="#0b0e11"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Futures Chart"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg"><title>Binance Futures Live Chart</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 :root{--bg:#0b0e11;--panel:#12161c;--panel2:#181d24;--line:#29313b;--muted:#929ba8;--gold:#f0b90b;--green:#0ecb81;--red:#f6465d;--blue:#579dff;--purple:#b77aff}
@@ -95,6 +95,7 @@ $('alertBtn').onclick=()=>{const value=prompt('Alert price for '+state.symbol);i
 $('saveBtn').onclick=()=>{const v={interval:state.interval,ema9:$('ema9').checked,ema21:$('ema21').checked,ema50:$('ema50').checked,smc:$('smc').checked,chartType:$('chartType').value};localStorage.setItem('bf_chart_settings',JSON.stringify(v));$('candleInfo').textContent='Settings saved'};
 ['ema9','ema21','ema50'].forEach(id=>$(id).onchange=updateIndicators);$('smc').onchange=()=>{if($('smc').checked)calculateSMC();else clearSMC()};$('chartType').onchange=()=>{const d=state.candles;if(!d.length)return;if($('chartType').value==='candles'){state.candle.applyOptions({visible:true});state.line.applyOptions({visible:false})}else{state.candle.applyOptions({visible:false});state.line.applyOptions({visible:true})}setChartData()};
 const saved=JSON.parse(localStorage.getItem('bf_chart_settings')||'null');if(saved){state.interval=saved.interval||state.interval;['ema9','ema21','ema50','smc','chartType'].forEach(k=>{if(saved[k]!==undefined){if($(k).type==='checkbox')$(k).checked=saved[k];else $(k).value=saved[k]}})}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA service worker registration failed',e)))}
 initChart();renderAlerts();initSymbols();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!state.ws||state.ws.readyState!==WebSocket.OPEN)){loadTicker();connectSocket()}});
 })();
