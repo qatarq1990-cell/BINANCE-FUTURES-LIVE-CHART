@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Binance Futures Live Chart",
+  "short_name": "Futures Chart",
+  "description": "Live Binance USDⓈ-M Futures charts with indicators and Smart Money Concepts.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#0b0e11",
+  "theme_color": "#0b0e11",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
