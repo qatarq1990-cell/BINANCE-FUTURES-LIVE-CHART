@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate JavaScript SMC engine
+        run: node --check smc-engine.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
