@@ -24,8 +24,9 @@
 <div class="section"><h3>FAVOURITES</h3><div class="coinlist" id="favs"><div class="small">No favourites yet</div></div></div>
 <div class="section"><h3>SMART MONEY CONCEPTS</h3><div class="row"><span class="small">Market structure</span><b id="structure">—</b></div><div class="row"><span class="small">Latest break</span><b id="break">—</b></div><div class="row"><span class="small">Premium / Discount</span><b id="zone">—</b></div><div class="row"><span class="small">Swing High</span><b id="swingHigh">—</b></div><div class="row"><span class="small">Swing Low</span><b id="swingLow">—</b></div><div class="row"><span class="small">Equal High / Low</span><b id="equal">—</b></div><div class="row"><span class="small">Order Block</span><b id="ob">—</b></div><div class="row"><span class="small">Fair Value Gap</span><b id="fvg">—</b></div></div>
 <div class="section"><h3>PRICE ALERTS</h3><div id="alerts" class="small">No active alerts</div></div>
-<div><h3>CHART SETTINGS</h3><div class="row"><span class="small">Chart type</span><select id="chartType"><option value="candles">Candles</option><option value="line">Line</option></select></div><div class="row"><span class="small">Timezone</span><b>Asia/Kolkata</b></div><p class="notice">Chart data is streamed from Binance Futures. Favourites, alerts and settings are stored in this browser. Price alerts work while this page remains open. SMC is technical analysis, not a guarantee or trading advice.</p></div>
+<div><h3>CHART SETTINGS</h3><div class="row"><span class="small">Chart type</span><select id="chartType"><option value="candles">Candles</option><option value="line">Line</option></select></div><div class="row"><span class="small">Timezone</span><b>Asia/Kolkata</b></div><p class="notice">SMC engine: JavaScript implementation based on documented ICT-style calculations. Swing points confirm after 5 right-side candles. TradingView Lightweight Charts attribution: tradingview.com. Favourites, alerts and settings are stored in this browser. Price alerts work while this page remains open. SMC is technical analysis, not a guarantee or trading advice.</p></div>
 </aside></div>
+<script src="./smc-engine.js"></script>
 <script>
 (function(){
 'use strict';
@@ -54,23 +55,25 @@ function clearSMC(){state.smcLines.forEach(x=>{try{state.candle.removePriceLine(
 function addSMCLine(price,color,title,style){if(!Number.isFinite(price))return;state.smcLines.push(state.candle.createPriceLine({price,color,lineWidth:1,lineStyle:style||LightweightCharts.LineStyle.Dashed,axisLabelVisible:false,title:''}))}
 function pivots(data,left,right){const highs=[],lows=[];for(let i=left;i<data.length-right;i++){let h=true,l=true;for(let j=i-left;j<=i+right;j++){if(j===i)continue;if(data[j].high>=data[i].high)h=false;if(data[j].low<=data[i].low)l=false}if(h)highs.push({i,price:data[i].high,time:data[i].time});if(l)lows.push({i,price:data[i].low,time:data[i].time})}return{highs,lows}}
 function calculateSMC(){
- clearSMC();const a=state.candles;if(a.length<45)return;const {highs,lows}=pivots(a,3,3),last=a[a.length-1];if(highs.length<2||lows.length<2)return;
- const sh=highs[highs.length-1],ph=highs[highs.length-2],sl=lows[lows.length-1],pl=lows[lows.length-2];
- const trend=sh.price>ph.price&&sl.price>pl.price?'Bullish':sh.price<ph.price&&sl.price<pl.price?'Bearish':'Range';
- $('structure').textContent=trend;$('structure').className=trend==='Bullish'?'up':trend==='Bearish'?'down':'';
- $('swingHigh').textContent=fmt(sh.price);$('swingLow').textContent=fmt(sl.price);addSMCLine(sh.price,'#75404a','Swing High');addSMCLine(sl.price,'#286b55','Swing Low');
- const priorHigh=highs.slice(0,-1).reverse().find(x=>x.i<lastIndex(a)),priorLow=lows.slice(0,-1).reverse().find(x=>x.i<lastIndex(a));
- let event='No confirmed break';let breakPrice=null;
- if(last.close>sh.price){event=trend==='Bearish'?'Bullish CHoCH':'Bullish BOS';breakPrice=sh.price}
- else if(last.close<sl.price){event=trend==='Bullish'?'Bearish CHoCH':'Bearish BOS';breakPrice=sl.price}
- $('break').textContent=event;$('break').className=event.includes('Bullish')?'up':event.includes('Bearish')?'down':'';
- const rangeHigh=Math.max(sh.price,sl.price),rangeLow=Math.min(sh.price,sl.price),mid=(rangeHigh+rangeLow)/2;$('zone').textContent=last.close>mid?'Premium':last.close<mid?'Discount':'Equilibrium';addSMCLine(mid,'#56606d','Equilibrium',LightweightCharts.LineStyle.Dotted);
- const atr=averageTrueRange(a,14),tol=Math.max(atr*.12,last.close*.0005),eqh=highs.slice(-8).filter(x=>Math.abs(x.price-sh.price)<=tol),eql=lows.slice(-8).filter(x=>Math.abs(x.price-sl.price)<=tol);
- const equalTexts=[];if(eqh.length>=2)equalTexts.push('EQH '+fmt(sh.price));if(eql.length>=2)equalTexts.push('EQL '+fmt(sl.price)); $('equal').textContent=equalTexts.join(' · ')||'Not detected';
- let ob=null,obType='';if(breakPrice!==null){const bullish=event.includes('Bullish');for(let i=a.length-2;i>=Math.max(0,a.length-30);i--){if(bullish&&a[i].close<a[i].open){ob=a[i];obType='Bullish OB';break}if(!bullish&&a[i].close>a[i].open){ob=a[i];obType='Bearish OB';break}}}
- if(ob){$('ob').textContent=obType+' · '+fmt(ob.low)+'–'+fmt(ob.high)}else $('ob').textContent='No fresh break / OB';
- const gaps=[];for(let i=Math.max(2,a.length-60);i<a.length;i++){const x=a[i-2],z=a[i];if(z.low>x.high)gaps.push({type:'Bullish FVG',low:x.high,high:z.low});else if(z.high<x.low)gaps.push({type:'Bearish FVG',low:z.high,high:x.low})}
- const fresh=gaps.slice(-2);$('fvg').textContent=fresh.length?fresh.map(g=>g.type+' '+fmt(g.low)+'–'+fmt(g.high)).join(' | '):'No open gap found';
+ clearSMC();
+ if(!window.SMC){$('structure').textContent='Engine unavailable';return}
+ const result=window.SMC.calculate(state.candles,{swingLength:5});
+ if(!result.ready){$('structure').textContent=result.reason||'Waiting for data';return}
+ const trend=result.bias;
+ $('structure').textContent=trend;
+ $('structure').className=trend==='Bullish'?'up':trend==='Bearish'?'down':'';
+ $('break').textContent=result.event;
+ $('break').className=result.event.includes('Bullish')?'up':result.event.includes('Bearish')?'down':'';
+ $('zone').textContent=result.zone;
+ $('swingHigh').textContent=result.swingHigh===null?'—':fmt(result.swingHigh);
+ $('swingLow').textContent=result.swingLow===null?'—':fmt(result.swingLow);
+ $('equal').textContent=result.liquidity.length?result.liquidity.map(x=>x.type+' '+fmt(x.level)).join(' · '):'Not detected';
+ $('ob').textContent=result.orderBlock?result.orderBlock.type+' · '+fmt(result.orderBlock.low)+'–'+fmt(result.orderBlock.high):'No fresh structure-break OB';
+ $('fvg').textContent=result.openGaps.length?result.openGaps.slice(0,3).map(x=>x.type+' '+fmt(x.low)+'–'+fmt(x.high)).join(' | '):'No unmitigated FVG';
+ // Keep only the two confirmed swing levels and equilibrium on the chart to avoid visual clutter.
+ if(result.swingHigh!==null)addSMCLine(result.swingHigh,'#75404a','');
+ if(result.swingLow!==null)addSMCLine(result.swingLow,'#286b55','');
+ if(result.equilibrium!==null)addSMCLine(result.equilibrium,'#56606d','',LightweightCharts.LineStyle.Dotted);
 }
 function lastIndex(a){return a.length-1}
 function averageTrueRange(data,n){let sum=0,count=0;for(let i=Math.max(1,data.length-n);i<data.length;i++){const p=data[i-1],x=data[i];sum+=Math.max(x.high-x.low,Math.abs(x.high-p.close),Math.abs(x.low-p.close));count++}return count?sum/count:0}
